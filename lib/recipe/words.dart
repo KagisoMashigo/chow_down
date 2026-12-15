@@ -25,8 +25,7 @@ const _containers = {
 /// What to buy: "2 large garlic cloves, crushed" is "garlic cloves",
 /// "1 (400g) tin of chopped tomatoes" is "tinned chopped tomatoes".
 String ingredientName(String raw) {
-  var rest = ParsedLine(raw).rest
-      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+  var rest = _withoutBrackets(ParsedLine(raw).rest)
       .replaceAll(RegExp(r'\*+'), '')
       .split(
         RegExp(
@@ -58,6 +57,24 @@ String ingredientName(String raw) {
   final name = words.join(' ').trim();
   return name.isEmpty ? raw.trim() : name;
 }
+
+/// Takes out "(or bacon (Note 1))" whole, from the inside out, and any bracket left without a pair.
+String _withoutBrackets(String text) {
+  final pair = RegExp(r'\([^()]*\)|\[[^\[\]]*\]');
+  while (pair.hasMatch(text)) {
+    text = text.replaceAll(pair, ' ');
+  }
+  return text.replaceFirst(RegExp(r'(?<=\S\s*)[(\[].*'), '').replaceAll(RegExp(r'[()\[\]]'), ' ');
+}
+
+final _tap = RegExp(
+  r'^((pasta|cooking|reserved|starchy|tap|filtered|iced?|ice-cold|crushed|hot|cold|warm|boiling|lukewarm|tepid) )*'
+  r'(water|ice|ice cubes)$',
+  caseSensitive: false,
+);
+
+/// Water and ice, by their [name]: never worth a line on a shopping list. Coconut water is.
+bool isFromTheTap(String name) => _tap.hasMatch(name);
 
 final _or = RegExp(r'\s+(?:or|and/or)\s+', caseSensitive: false);
 
@@ -209,7 +226,16 @@ const _aisles = [
     Aisle.meat,
     [
       'chicken', 'beef', 'pork', 'lamb', 'turkey', 'duck', 'bacon', 'ham', 'sausage', 'chorizo',
-      'prosciutto', 'pancetta', 'mince', 'steak', 'salmon', 'tuna', 'cod', 'prawn', 'shrimp',
+      'prosciutto',
+      'pancetta',
+      'guanciale',
+      'mince',
+      'steak',
+      'salmon',
+      'tuna',
+      'cod',
+      'prawn',
+      'shrimp',
       'fish', 'mussel', 'squid', 'crab', 'anchov', 'haddock', 'veal', //
     ],
   ),
@@ -229,7 +255,17 @@ const _aisles = [
   (
     Aisle.dairy,
     [
-      'milk', 'butter', 'cheese', 'cream', 'yogurt', 'yoghurt', 'egg', 'parmesan', 'cheddar',
+      'milk',
+      'butter',
+      'cheese',
+      'parmigiano',
+      'pecorino',
+      'cream',
+      'yogurt',
+      'yoghurt',
+      'egg',
+      'parmesan',
+      'cheddar',
       'mozzarella', 'feta', 'ricotta', 'mascarpone', 'halloumi', 'crème', 'creme', 'ghee', //
     ],
   ),

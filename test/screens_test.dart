@@ -184,6 +184,21 @@ void main() {
     expect(find.text('Start cooking'), findsOneWidget);
   });
 
+  testWidgets('a recipe’s ingredients go on the shopping list without scrolling', (tester) async {
+    await start(tester);
+    await tester.tap(find.text('Supercalifragilistic stew').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add to shopping list'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('5 items added to shopping list'), findsOneWidget);
+    expect(kitchen.shopping.lines.map((l) => l.recipe), everyElement('Supercalifragilistic stew'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(kitchen.shopping.lines, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a deleted recipe can be brought back', (tester) async {
     await start(tester);
     await tap(tester, find.text('Pie'));

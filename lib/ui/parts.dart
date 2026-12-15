@@ -218,7 +218,7 @@ class Quiet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 48, 20, 32),
+    padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

@@ -14,8 +14,21 @@ void main() {
       'freshly ground black pepper': 'ground black pepper',
       'Salt to taste': 'Salt',
       '2 Tbsp avocado or coconut oil': 'avocado or coconut oil',
+      '100g parmigiano reggiano (, finely shredded (Note 2))': 'parmigiano reggiano',
+      '175g guanciale (or pancetta (Note 1) or bacon), cut in batons': 'guanciale',
+      '200g flour (sifted': 'flour',
+      '2 eggs)': 'eggs',
     };
     names.forEach((line, want) => expect(ingredientName(line), want, reason: line));
+  });
+
+  test('water from the tap isn’t shopping', () {
+    for (final line in ['1 cup water', '½ cup pasta cooking water', '200ml boiling water', 'Ice']) {
+      expect(isFromTheTap(ingredientName(line)), isTrue, reason: line);
+    }
+    for (final line in ['1 cup coconut water', '1 tsp rose water', '500ml sparkling water']) {
+      expect(isFromTheTap(ingredientName(line)), isFalse, reason: line);
+    }
   });
 
   test('finds the ingredients a step uses', () {
@@ -61,6 +74,7 @@ void main() {
       'chicken stock': Aisle.cupboard, 'eggplant': Aisle.produce, 'eggs': Aisle.dairy,
       'plain flour': Aisle.cupboard, 'frozen peas': Aisle.frozen, 'kitchen roll': Aisle.other,
       'avocado or coconut oil': Aisle.cupboard,
+      'parmigiano reggiano': Aisle.dairy, 'guanciale': Aisle.meat,
       'graham crackers': Aisle.other, 'butternut squash': Aisle.produce, //
     };
     aisles.forEach((name, want) => expect(aisleFor(name), want, reason: name));

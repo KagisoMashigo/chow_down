@@ -115,8 +115,6 @@ class _ShoppingPageState extends State<ShoppingPage> {
           const SliverToBoxAdapter(
             child: Quiet(title: 'Shopping list is empty', text: 'Add ingredients from a recipe'),
           ),
-        if (todo.isEmpty && done.isNotEmpty)
-          const SliverToBoxAdapter(child: Quiet(title: 'All items ticked')),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
           sliver: SliverList.list(
@@ -128,8 +126,13 @@ class _ShoppingPageState extends State<ShoppingPage> {
                 ),
                 for (final g in groups) _Row(g, list, key: ValueKey('todo ${g.name}')),
               ],
+              if (todo.isEmpty && done.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Text('All items ticked', style: context.texts.headlineMedium),
+                ),
               if (done.isNotEmpty) ...[
-                const SizedBox(height: 26),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(child: Text('In basket', style: context.texts.titleLarge)),

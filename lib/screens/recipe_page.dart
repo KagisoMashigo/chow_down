@@ -160,9 +160,7 @@ class _RecipePageState extends State<RecipePage> {
                   OutlinedButton.icon(
                     onPressed: () => _shop(recipe, scale, units),
                     icon: const Icon(Icons.shopping_basket_outlined),
-                    label: Text(
-                      _got.isEmpty ? 'Add to shopping list' : 'Add unticked to shopping list',
-                    ),
+                    label: Text(_shopLabel),
                   ),
                   const SizedBox(height: 36),
                 ],
@@ -228,15 +226,30 @@ class _RecipePageState extends State<RecipePage> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                   child: Row(
                     children: [
-                      if (kept == null) ...[
+                      // Here too, so nobody has to scroll past every ingredient to find it.
+                      if (recipe.ingredients.isNotEmpty) ...[
+                        IconButton(
+                          tooltip: _shopLabel,
+                          style: IconButton.styleFrom(
+                            foregroundColor: context.colors.onSurface,
+                            side: BorderSide(color: context.colors.onSurface, width: 2),
+                            shape: square,
+                            fixedSize: const Size(56, 56),
+                          ),
+                          icon: const Icon(Icons.shopping_basket_outlined),
+                          onPressed: () => _shop(recipe, scale, units),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      if (kept == null)
                         Expanded(
                           child: FilledButton(
                             style: _big(accent),
                             onPressed: () => _keep(recipe),
                             child: const Text('Save recipe'),
                           ),
-                        ),
-                      ] else
+                        )
+                      else
                         Expanded(
                           child: FilledButton(
                             style: _big(accent),
@@ -259,6 +272,8 @@ class _RecipePageState extends State<RecipePage> {
       ),
     );
   }
+
+  String get _shopLabel => _got.isEmpty ? 'Add to shopping list' : 'Add unticked to shopping list';
 
   ButtonStyle _big(Accent accent) => FilledButton.styleFrom(
     backgroundColor: accent.color,
@@ -350,7 +365,7 @@ class _RecipePageState extends State<RecipePage> {
     final missing = [
       for (final (i, s) in r.ingredients.indexed)
         for (final (j, line) in s.lines.indexed)
-          if (!_got.contains('$i.$j') && !_fromTheTap.hasMatch(ingredientName(line)))
+          if (!_got.contains('$i.$j') && !isFromTheTap(ingredientName(line)))
             ingredientText(line, scale: scale, units: units),
     ];
     if (missing.isEmpty) {
@@ -408,9 +423,6 @@ class _RecipePageState extends State<RecipePage> {
     }
   }
 }
-
-/// Never worth a line on a shopping list.
-final _fromTheTap = RegExp(r'^(\w+ )?(water|ice)$', caseSensitive: false);
 
 String recipeAsText(Recipe r, {double scale = 1, UnitSystem units = UnitSystem.asWritten}) {
   final serves = r.servings == null ? null : (r.servings! * scale).round();
