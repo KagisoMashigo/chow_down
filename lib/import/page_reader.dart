@@ -4,6 +4,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html;
@@ -26,14 +27,40 @@ class FoundRecipe {
     this.ingredients = const [],
     this.method = const [],
     this.tags = const [],
+    this.notes = '',
+    this.photo,
   });
 
   final String title;
   final String description;
+
+  /// The writer's own tips, where a document has them.
+  final String notes;
+
+  /// A picture from inside a document. One on the web has an [imageUrl] instead.
+  final Uint8List? photo;
   final String? author, sourceName, sourceUrl, imageUrl;
   final int? prepMinutes, cookMinutes, totalMinutes, servings;
   final List<Section> ingredients, method;
   final List<String> tags;
+
+  /// As it is in a file: with its [photo], and no site, unless the file came from a [url].
+  FoundRecipe fromFile({Uint8List? photo, Uri? url}) => FoundRecipe(
+    title: title,
+    description: description,
+    author: author,
+    sourceName: url?.host.replaceFirst('www.', ''),
+    sourceUrl: url?.toString(),
+    prepMinutes: prepMinutes,
+    cookMinutes: cookMinutes,
+    totalMinutes: totalMinutes,
+    servings: servings,
+    ingredients: ingredients,
+    method: method,
+    tags: tags,
+    notes: notes,
+    photo: photo ?? this.photo,
+  );
 
   Recipe toRecipe(String id, DateTime now) => Recipe(
     id: id,
@@ -51,6 +78,7 @@ class FoundRecipe {
     ingredients: ingredients,
     method: method,
     tags: tags,
+    notes: notes,
     addedAt: now,
     updatedAt: now,
   );

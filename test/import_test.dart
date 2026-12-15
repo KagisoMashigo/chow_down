@@ -139,7 +139,7 @@ Method
   test('says what went wrong', () async {
     Future<ImportProblem> problem(int status, [String body = '<p>Hi</p>']) async {
       try {
-        await fetchRecipe(_url, client: MockClient((_) async => http.Response(body, status)));
+        await fetchRecipes(_url, client: MockClient((_) async => http.Response(body, status)));
       } on ImportException catch (e) {
         return e.problem;
       }

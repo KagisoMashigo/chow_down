@@ -7,8 +7,9 @@ My first app, started in September 2021 and rebuilt for 2.0.
 
 ## What it does
 
-- **Add a recipe** by pasting a link, sharing a page to the app (Android), pasting the text of a
-  recipe from a message or a caption, or writing it yourself. The phone reads the page itself: no
+- **Add a recipe** by pasting a link, sharing a page to the app (Android), choosing or sharing a PDF,
+  Word, text or web page file, pasting the text of a recipe from a message or a caption, or writing
+  it yourself. The phone reads the page itself: no
   recipe API, no key, nothing to pay for.
 - **Cook from it.** Scale it up or down, show it in metric or US cups, tick off ingredients, then go
   step by step in big type with the screen kept on. Any time in a step ("simmer for 20 minutes")
@@ -38,14 +39,19 @@ Most recipe sites describe their recipe for search engines in a standard format
 then the older microdata form, and then falls back to looking for "Ingredients" and "Method"
 headings. Pasted text goes through `lib/import/text_reader.dart`.
 
+Documents go through `lib/import/document_reader.dart`, on the phone. A PDF only says where each
+letter is printed, so `lib/import/page_layout.dart` works out the columns, wrapped lines and headings
+before the text is read like any other. A book's recipes are listed to choose from, and a dish's
+photo comes along if the file has one. Scans, which are pictures with no text, can't be read.
+
 The app asks for the page as itself (`ChowDown/2.0`). Some sites turn that away. Rather than
 pretend to be a browser, it opens the page in a browser inside the app, where you can see it,
 accept the site's terms or sign in, and then tap **Save recipe**.
 
-To try it on some links from the command line:
+To try it on some links or files from the command line:
 
 ```sh
-dart run tools/try_import.dart https://www.bbcgoodfood.com/recipes/... https://...
+dart run tools/try_import.dart https://www.bbcgoodfood.com/recipes/... recipe.pdf
 ```
 
 ## Running it
@@ -55,6 +61,15 @@ Needs Flutter 3.50 or later. iOS builds use Swift Package Manager, so there's no
 ```sh
 flutter pub get
 flutter run
+```
+
+If the first iOS build stops at fetching packages, Xcode is waiting on the keychain to download the
+PDF reader. This gets it once, without asking the keychain:
+
+```sh
+cd ios && xcodebuild -workspace Runner.xcworkspace -scheme Runner \
+  -clonedSourcePackagesDirPath ../build/ios/SourcePackages \
+  -packageAuthorizationProvider netrc -resolvePackageDependencies
 ```
 
 Tests:
@@ -94,7 +109,7 @@ firebase emulators:exec --only auth,firestore --project demo-chow-down \
 ```
 lib/
   recipe/    what a recipe is; amounts, scaling, units; words; the shopping list's maths
-  import/    reading recipe pages and pasted text; TheMealDB
+  import/    reading recipe pages, documents and pasted text; TheMealDB
   data/      the files on the phone: cookbook, shopping list, timers, settings, alarms
   sync/      the optional account and Firestore sync
   ui/        colours, type, the logo, shared pieces

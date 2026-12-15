@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:image_picker/image_picker.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +9,7 @@ import '../recipe/recipe.dart';
 import '../ui/look.dart';
 import '../ui/native.dart';
 import '../ui/parts.dart';
+import '../ui/photo.dart';
 import 'recipe_page.dart';
 
 /// Writing a recipe or changing one. Ingredients and steps are plain text, one to a line,
@@ -54,21 +55,8 @@ class _EditPageState extends State<EditPage> {
   }
 
   Future<void> _pickPhoto() async {
-    final source = await choose(context, const [
-      Choice(ImageSource.camera, 'Take a photo', icon: Icons.photo_camera_outlined),
-      Choice(ImageSource.gallery, 'Choose a photo', icon: Icons.photo_library_outlined),
-    ]);
-    if (source == null) return;
-    try {
-      final photo = await ImagePicker().pickImage(source: source, maxWidth: 1800, imageQuality: 86);
-      if (photo != null && mounted) setState(() => _photo = photo);
-    } catch (_) {
-      if (mounted) {
-        context.say(
-          'No access to your ${source == ImageSource.camera ? 'camera' : 'photos'}. Allow access in your phone’s settings.',
-        );
-      }
-    }
+    final photo = await pickPhoto(context);
+    if (photo != null && mounted) setState(() => _photo = photo);
   }
 
   Future<void> _save() async {

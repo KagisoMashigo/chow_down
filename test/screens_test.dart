@@ -5,6 +5,7 @@ import 'package:chow_down/data/timers.dart';
 import 'package:chow_down/recipe/recipe.dart';
 import 'package:chow_down/screens/add_page.dart';
 import 'package:chow_down/screens/edit_page.dart';
+import 'package:chow_down/screens/recipe_page.dart';
 import 'package:chow_down/screens/sign_in_page.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoAlertDialog, CupertinoMenuItem;
 import 'package:flutter/foundation.dart';
@@ -197,6 +198,53 @@ void main() {
     await tester.pump();
     expect(kitchen.shopping.lines, isEmpty);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('recipes are chosen from a book, and saved one by one', (tester) async {
+    await start(tester, full: false);
+    final copy = File('${home.path}/shared')
+      ..writeAsBytesSync(File('test/documents/book.pdf').readAsBytesSync());
+    openAdd(tester.element(find.text('Cookbook').last), file: (path: copy.path, name: 'Book.pdf'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('from Book.pdf'), findsOneWidget);
+    for (var i = 0; i < 50 && find.text('2 recipes found').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    expect(copy.existsSync(), isFalse);
+    await tap(tester, find.text('Leek soup'));
+    expect(find.text('Add photo'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save recipe'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 recipes found'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(kitchen.cookbook.recipes.single.title, 'Leek soup');
+  }, variant: _phones);
+
+  testWidgets('a document’s photo is saved with its recipe', (tester) async {
+    await start(tester);
+    final photo = File('test/documents/dish.png').readAsBytesSync();
+    final found = _recipe('9', 'Photographed stew');
+    Navigator.of(tester.element(find.text('Cookbook').last), rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RecipePage(found: found, photo: photo),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Add photo'), findsNothing);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save recipe'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    final saved = kitchen.cookbook.byId('9')!;
+    expect(kitchen.cookbook.photoOf(saved)!.readAsBytesSync(), photo);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 
   testWidgets('a deleted recipe can be brought back', (tester) async {

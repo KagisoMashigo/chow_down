@@ -37,21 +37,37 @@ class AccentBar extends StatelessWidget {
 
 /// The photo of a dish, or a block of its colour with its initial.
 class DishPhoto extends StatelessWidget {
-  const DishPhoto({super.key, required this.title, this.file, this.url, this.letterSize = 120});
+  const DishPhoto({
+    super.key,
+    required this.title,
+    this.file,
+    this.url,
+    this.bytes,
+    this.letterSize = 120,
+  });
 
   /// Of a recipe, kept or not.
-  factory DishPhoto.of(BuildContext context, Recipe recipe, {Key? key, double letterSize = 120}) =>
-      DishPhoto(
-        key: key,
-        title: recipe.title,
-        file: context.read<Cookbook>().photoOf(recipe),
-        url: recipe.imageUrl,
-        letterSize: letterSize,
-      );
+  factory DishPhoto.of(
+    BuildContext context,
+    Recipe recipe, {
+    Key? key,
+    double letterSize = 120,
+    Uint8List? bytes,
+  }) => DishPhoto(
+    key: key,
+    title: recipe.title,
+    file: context.read<Cookbook>().photoOf(recipe),
+    url: recipe.imageUrl,
+    bytes: bytes,
+    letterSize: letterSize,
+  );
 
   final String title;
   final File? file;
   final String? url;
+
+  /// Of a recipe that isn't kept yet.
+  final Uint8List? bytes;
   final double letterSize;
 
   @override
@@ -83,7 +99,7 @@ class DishPhoto extends StatelessWidget {
         ),
       ),
     );
-    if (file == null && url == null) return blank;
+    if (file == null && url == null && bytes == null) return blank;
     return LayoutBuilder(
       builder: (context, size) {
         final width = (size.maxWidth * MediaQuery.devicePixelRatioOf(context)).round().clamp(
@@ -92,6 +108,8 @@ class DishPhoto extends StatelessWidget {
         );
         final ImageProvider source = file != null
             ? FileImage(file!)
+            : bytes != null
+            ? MemoryImage(bytes!)
             : NetworkImage(url!) as ImageProvider;
         return Image(
           image: ResizeImage(source, width: width, policy: ResizeImagePolicy.fit),

@@ -1,32 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import 'document_reader.dart';
+import 'import_problem.dart';
 import 'page_reader.dart';
 
-enum ImportProblem {
-  notALink('Link not valid'),
-  offline('Can’t reach the site. Check your connection.'),
-  missing('Page not found'),
-  refused('This site blocks apps. Open the page to save the recipe.'),
-  noRecipe('No recipe found on this page');
-
-  const ImportProblem(this.message);
-  final String message;
-
-  /// Whether opening the page in the app's browser could still work.
-  bool get canBrowse => this == refused || this == noRecipe;
-}
-
-class ImportException implements Exception {
-  const ImportException(this.problem);
-  final ImportProblem problem;
-
-  @override
-  String toString() => problem.message;
-}
+export 'import_problem.dart';
 
 /// The first link in some text: apps often share "Look at this! https://…".
 Uri? findLink(String text) {
@@ -48,12 +31,14 @@ const _limit = 12 * 1024 * 1024;
 
 /// Reads the recipe at a link, straight from the site to this phone. It says who it is, and
 /// takes no for an answer: where a site turns apps away, the person can open the page.
-Future<FoundRecipe> fetchRecipe(Uri url, {http.Client? client}) async {
+///
+/// A page has one recipe. A link to a PDF may have more.
+Future<List<FoundRecipe>> fetchRecipes(Uri url, {http.Client? client}) async {
   final c = client ?? http.Client();
   try {
     final request = http.Request('GET', url)
       ..headers['User-Agent'] = 'ChowDown/2.0 (personal recipe app)'
-      ..headers['Accept'] = 'text/html,application/xhtml+xml'
+      ..headers['Accept'] = 'text/html,application/xhtml+xml,application/pdf'
       ..headers['Accept-Language'] = 'en';
     final response = await c.send(request).timeout(const Duration(seconds: 20));
     switch (response.statusCode) {
@@ -66,14 +51,25 @@ Future<FoundRecipe> fetchRecipe(Uri url, {http.Client? client}) async {
       default:
         throw const ImportException(ImportProblem.offline);
     }
-    final bytes = <int>[];
+    final bytes = BytesBuilder(copy: false);
+    bool? pdf;
     await for (final chunk in response.stream.timeout(const Duration(seconds: 20))) {
-      bytes.addAll(chunk);
-      if (bytes.length > _limit) break;
+      bytes.add(chunk);
+      pdf ??= isPdf(chunk);
+      if (bytes.length > (pdf ? documentLimit : _limit)) break;
     }
-    final found = readPage(_decode(bytes, response.headers['content-type']), url);
+    if (pdf ?? false) {
+      return [
+        for (final r in await readDocument(
+          bytes.takeBytes(),
+          name: url.pathSegments.lastOrNull ?? '',
+        ))
+          r.fromFile(url: url),
+      ];
+    }
+    final found = readPage(_decode(bytes.takeBytes(), response.headers['content-type']), url);
     if (found == null) throw const ImportException(ImportProblem.noRecipe);
-    return found;
+    return [found];
   } on TimeoutException {
     throw const ImportException(ImportProblem.offline);
   } on SocketException {

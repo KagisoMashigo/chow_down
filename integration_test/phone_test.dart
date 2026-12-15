@@ -2,11 +2,13 @@
 // project answers. It signs nobody in and creates nothing.
 //
 //   flutter test integration_test/phone_test.dart -d <phone>
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:chow_down/app.dart';
 import 'package:chow_down/data/phone_alarm.dart';
 import 'package:chow_down/data/timers.dart';
+import 'package:chow_down/import/document_reader.dart';
 import 'package:chow_down/import/page_reader.dart';
 import 'package:chow_down/screens/browser_page.dart';
 import 'package:chow_down/sync/account.dart';
@@ -50,6 +52,24 @@ void main() {
     await wait(tester, () => found != null);
     expect(found!.title, contains('Shakshuka'));
     expect(found!.ingredients.single.lines.length, greaterThan(8));
+  });
+
+  testWidgets('reads a PDF', (tester) async {
+    const lines = ['Toast', 'Ingredients', '1 slice bread', 'Method', 'Toast the bread.'];
+    final text = [
+      for (final (i, l) in lines.indexed) 'BT /F 14 Tf 50 ${700 - 30 * i} Td ($l) Tj ET',
+    ].join(' ');
+    // The least a PDF can be. The reader finds its way without the usual index at the end.
+    final pdf =
+        '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n'
+        '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+        '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 4 0 R/Resources'
+        '<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj\n'
+        '4 0 obj<</Length ${text.length}>>stream\n$text\nendstream endobj\n'
+        'trailer<</Root 1 0 R>>\n%%EOF';
+    final found = (await tester.runAsync(() => readDocument(utf8.encode(pdf))))!;
+    expect(found.single.title, 'Toast');
+    expect(found.single.ingredients.single.lines, ['1 slice bread']);
   });
 
   testWidgets('Firebase answers, and says no politely', (tester) async {

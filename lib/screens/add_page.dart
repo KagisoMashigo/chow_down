@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/cookbook.dart';
+import '../import/document_reader.dart';
 import '../import/fetcher.dart';
 import '../import/page_reader.dart';
 import '../import/text_reader.dart';
@@ -15,16 +18,24 @@ import 'browser_page.dart';
 import 'edit_page.dart';
 import 'recipe_page.dart';
 
-/// [text] is a link or a recipe shared from another app, and is dealt with right away.
-Future<void> openAdd(BuildContext context, {String? text}) => Navigator.of(
-  context,
-  rootNavigator: true,
-).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => AddPage(text: text)));
+/// A copy of a file, made for this app to read.
+typedef SharedFile = ({String path, String name});
+
+/// [text] is a link or a recipe shared from another app, and [file] a document. Either is dealt
+/// with right away.
+Future<void> openAdd(BuildContext context, {String? text, SharedFile? file}) =>
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => AddPage(text: text, file: file),
+      ),
+    );
 
 class AddPage extends StatefulWidget {
-  const AddPage({super.key, this.text});
+  const AddPage({super.key, this.text, this.file});
 
   final String? text;
+  final SharedFile? file;
 
   @override
   State<AddPage> createState() => _AddPageState();
@@ -32,16 +43,31 @@ class AddPage extends StatefulWidget {
 
 class _AddPageState extends State<AddPage> with WidgetsBindingObserver {
   late final _text = TextEditingController(text: widget.text);
-  Uri? _fetching;
+
+  /// The site or file being read, while it is.
+  String? _reading;
+  int _request = 0;
   ImportProblem? _problem;
   Uri? _problemUrl;
   bool _linkCopied = false;
+
+  /// The recipes of a file that has more than one, to choose from.
+  List<(Recipe, Uint8List?)>? _several;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.text != null) {
+    if (widget.file case final file?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _read(file.name, () async {
+          final copy = File(file.path);
+          final bytes = await copy.readAsBytes();
+          unawaited(copy.delete().then<void>((_) {}, onError: (_) {}));
+          return readDocument(bytes, name: file.name);
+        });
+      });
+    } else if (widget.text != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _go());
     } else {
       _lookForLink();
@@ -96,50 +122,106 @@ class _AddPageState extends State<AddPage> with WidgetsBindingObserver {
     if (found == null) {
       setState(() => _problem = ImportProblem.notALink);
     } else {
-      _show(found);
+      _show([found]);
     }
   }
 
   Future<void> _fetch(Uri url) async {
-    final already = context.read<Cookbook>().bySource(url.toString());
+    // A PDF may have other recipes in it.
+    final already = url.path.toLowerCase().endsWith('.pdf')
+        ? null
+        : context.read<Cookbook>().bySource(url.toString());
     if (already != null) {
       Navigator.pop(context);
       openRecipe(context, already);
       context.say('Recipe already saved');
       return;
     }
-    setState(() {
-      _fetching = url;
-      _problem = null;
-    });
-    try {
-      final found = await fetchRecipe(url);
-      if (!mounted || _fetching != url) return;
-      HapticFeedback.mediumImpact();
-      _show(found);
-    } on ImportException catch (e) {
-      if (!mounted || _fetching != url) return;
-      setState(() {
-        _fetching = null;
-        _problem = e.problem;
-        _problemUrl = url;
-      });
-    }
+    _problemUrl = url;
+    await _read(url.host.replaceFirst('www.', ''), () => fetchRecipes(url));
   }
 
-  void _show(FoundRecipe found) => Navigator.pushReplacement(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => RecipePage(found: found.toRecipe(newId(), DateTime.now())),
-    ),
-  );
+  Future<void> _chooseFile() async {
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'Documents',
+          extensions: ['pdf', 'docx', 'txt', 'md', 'html', 'htm'],
+          mimeTypes: [
+            'application/pdf',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'text/*',
+          ],
+          uniformTypeIdentifiers: [
+            'com.adobe.pdf',
+            'org.openxmlformats.wordprocessingml.document',
+            'public.text',
+          ],
+        ),
+      ],
+    );
+    if (file == null || !mounted) return;
+    await _read(file.name, () async {
+      if (await file.length() > documentLimit) throw const ImportException(ImportProblem.badFile);
+      return readDocument(await file.readAsBytes(), name: file.name);
+    });
+  }
+
+  /// Shows what [find] finds, or why it couldn't. [from] is where it's looking.
+  Future<void> _read(String from, Future<List<FoundRecipe>> Function() find) async {
+    final request = ++_request;
+    setState(() {
+      _reading = from;
+      _problem = null;
+    });
+    ImportProblem problem;
+    try {
+      final found = await find();
+      if (!mounted || _request != request) return;
+      HapticFeedback.mediumImpact();
+      _show(found);
+      return;
+    } on ImportException catch (e) {
+      problem = e.problem;
+    } catch (_) {
+      problem = ImportProblem.badFile;
+    }
+    if (!mounted || _request != request) return;
+    setState(() {
+      _reading = null;
+      _problem = problem;
+    });
+  }
+
+  void _cancel() => setState(() {
+    _request++;
+    _reading = null;
+  });
+
+  void _show(List<FoundRecipe> found) {
+    final now = DateTime.now();
+    final recipes = [for (final f in found) (f.toRecipe(newId(), now), f.photo)];
+    if (recipes.length > 1) {
+      setState(() {
+        _reading = null;
+        _several = recipes;
+      });
+      return;
+    }
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => RecipePage(found: recipes.single.$1, photo: recipes.single.$2),
+      ),
+    );
+  }
 
   Future<void> _browse(Uri url) async {
     final found = await Navigator.push<FoundRecipe>(
       context,
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => BrowserPage(url: url)),
     );
-    if (found != null && mounted) _show(found);
+    if (found != null && mounted) _show([found]);
   }
 
   void _write() {
@@ -173,8 +255,10 @@ class _AddPageState extends State<AddPage> with WidgetsBindingObserver {
             onPressed: () => Navigator.pop(context),
           ),
         ),
-        body: _fetching != null
-            ? _Fetching(_fetching!, onStop: () => setState(() => _fetching = null))
+        body: _reading != null
+            ? _Reading(_reading!, onStop: _cancel)
+            : _several != null
+            ? _Several(_several!)
             : ListView(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 children: [
@@ -255,6 +339,7 @@ class _AddPageState extends State<AddPage> with WidgetsBindingObserver {
                     ),
                   ],
                   const SizedBox(height: 28),
+                  _Way(Icons.description_outlined, 'Choose a PDF or document', _chooseFile),
                   _Way(
                     Icons.public,
                     'Search the web',
@@ -268,24 +353,68 @@ class _AddPageState extends State<AddPage> with WidgetsBindingObserver {
   }
 }
 
+/// The recipes of a book, to look at and save one by one.
+class _Several extends StatelessWidget {
+  const _Several(this.recipes);
+
+  final List<(Recipe, Uint8List?)> recipes;
+
+  @override
+  Widget build(BuildContext context) {
+    final book = context.watch<Cookbook>();
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      itemCount: recipes.length + 1,
+      itemBuilder: (context, i) {
+        if (i == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Text(
+              '${recipes.length} recipes found',
+              style: display(34, weight: FontWeight.w800, color: Colors.white, height: 1.05),
+            ),
+          );
+        }
+        final (recipe, photo) = recipes[i - 1];
+        final saved = book.byId(recipe.id) != null;
+        return _Way(
+          saved ? Icons.check : Icons.restaurant_menu,
+          recipe.title,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => RecipePage(found: recipe, photo: photo),
+            ),
+          ),
+          done: saved,
+        );
+      },
+    );
+  }
+}
+
 class _Way extends StatelessWidget {
-  const _Way(this.icon, this.label, this.onTap);
+  const _Way(this.icon, this.label, this.onTap, {this.done = false});
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// Already saved, which the tick shows and a screen reader says.
+  final bool done;
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: Container(
       constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: Color(0x40FFFFFF))),
       ),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white),
+          Icon(icon, color: Colors.white, semanticLabel: done ? 'Saved' : null),
           const SizedBox(width: 14),
           Expanded(
             child: Text(
@@ -300,10 +429,10 @@ class _Way extends StatelessWidget {
   );
 }
 
-class _Fetching extends StatelessWidget {
-  const _Fetching(this.url, {required this.onStop});
+class _Reading extends StatelessWidget {
+  const _Reading(this.from, {required this.onStop});
 
-  final Uri url;
+  final String from;
   final VoidCallback onStop;
 
   @override
@@ -321,7 +450,9 @@ class _Fetching extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'from ${url.host.replaceFirst('www.', '')}',
+            'from $from',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white, fontSize: 17),
           ),

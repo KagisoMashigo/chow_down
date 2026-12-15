@@ -54,12 +54,11 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _platform.setMethodCallHandler((call) async {
-      if (call.method == 'shared') _addShared(call.arguments as String);
+      if (call.method == 'shared') _addShared(call.arguments);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
-        final text = await _platform.invokeMethod<String>('takeShared');
-        if (text != null) _addShared(text);
+        _addShared(await _platform.invokeMethod<Object>('takeShared'));
       } on MissingPluginException {
         // Only on a phone.
       }
@@ -80,8 +79,15 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) context.read<CloudSync>().refresh();
   }
 
-  void _addShared(String text) {
-    if (mounted) openAdd(context, text: text);
+  /// What another app shared: text, or a copy of a file.
+  void _addShared(Object? shared) {
+    if (!mounted) return;
+    switch (shared) {
+      case final String text:
+        openAdd(context, text: text);
+      case {'path': final String path, 'name': final String name}:
+        openAdd(context, file: (path: path, name: name));
+    }
   }
 
   @override

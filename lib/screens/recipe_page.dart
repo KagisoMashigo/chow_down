@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +15,7 @@ import '../recipe/words.dart';
 import '../ui/look.dart';
 import '../ui/native.dart';
 import '../ui/parts.dart';
+import '../ui/photo.dart';
 import '../ui/timer_bar.dart';
 import 'cook_page.dart';
 import 'edit_page.dart';
@@ -25,10 +27,14 @@ Future<void> openRecipe(BuildContext context, Recipe recipe) => Navigator.of(
 
 /// A recipe: one that's kept, by [id], or one just [found] that could be.
 class RecipePage extends StatefulWidget {
-  const RecipePage({super.key, this.id, this.found}) : assert(id != null || found != null);
+  const RecipePage({super.key, this.id, this.found, this.photo})
+    : assert(id != null || found != null);
 
   final String? id;
   final Recipe? found;
+
+  /// Of the [found] recipe, from inside the file it was in.
+  final Uint8List? photo;
 
   @override
   State<RecipePage> createState() => _RecipePageState();
@@ -42,6 +48,9 @@ class _RecipePageState extends State<RecipePage> {
   /// Held on to, so the page has something to show while it closes after a deletion.
   Recipe? _last;
 
+  /// Waiting for the recipe to be saved.
+  late var _photo = widget.photo;
+
   double _scale(Recipe r) => r.servings == null ? _times : (_serves ?? r.servings!) / r.servings!;
 
   @override
@@ -54,7 +63,7 @@ class _RecipePageState extends State<RecipePage> {
     final accent = Accent.forDish(recipe.title);
     final units = context.watch<Preferences>().units;
     final scale = _scale(recipe);
-    final hasPhoto = recipe.imageUrl != null || book.photoOf(recipe) != null;
+    final hasPhoto = _photo != null || recipe.imageUrl != null || book.photoOf(recipe) != null;
 
     return Scaffold(
       body: CustomScrollView(
@@ -106,7 +115,7 @@ class _RecipePageState extends State<RecipePage> {
                       children: [
                         Hero(
                           tag: 'photo-${recipe.id}',
-                          child: DishPhoto.of(context, recipe, letterSize: 220),
+                          child: DishPhoto.of(context, recipe, letterSize: 220, bytes: _photo),
                         ),
                         // So the status bar can be read on a white plate.
                         const DecoratedBox(
@@ -123,7 +132,9 @@ class _RecipePageState extends State<RecipePage> {
                   : ColoredBox(color: accent.color),
             ),
           ),
-          SliverToBoxAdapter(child: _Title(recipe, accent)),
+          SliverToBoxAdapter(
+            child: _Title(recipe, accent, onAddPhoto: hasPhoto ? null : () => _addPhoto(kept)),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
             sliver: SliverList.list(
@@ -357,8 +368,22 @@ class _RecipePageState extends State<RecipePage> {
   }
 
   Future<void> _keep(Recipe recipe) async {
-    await context.read<Cookbook>().save(recipe);
+    final book = context.read<Cookbook>();
+    final photo = _photo;
+    await book.save(recipe);
+    if (photo != null) await book.setPhoto(recipe.id, photo);
     if (mounted) context.say('Recipe saved');
+  }
+
+  Future<void> _addPhoto(Recipe? kept) async {
+    final book = context.read<Cookbook>();
+    final bytes = await (await pickPhoto(context))?.readAsBytes();
+    if (bytes == null) return;
+    if (kept != null) {
+      await book.setPhoto(kept.id, bytes);
+    } else if (mounted) {
+      setState(() => _photo = bytes);
+    }
   }
 
   void _shop(Recipe r, double scale, UnitSystem units) {
@@ -451,10 +476,13 @@ String recipeAsText(Recipe r, {double scale = 1, UnitSystem units = UnitSystem.a
 
 /// The name on a block of the dish's colour.
 class _Title extends StatelessWidget {
-  const _Title(this.recipe, this.accent);
+  const _Title(this.recipe, this.accent, {this.onAddPhoto});
 
   final Recipe recipe;
   final Accent accent;
+
+  /// Null if there's a photo already.
+  final VoidCallback? onAddPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -512,6 +540,21 @@ class _Title extends StatelessWidget {
                       ],
                     ),
                 ],
+              ),
+            ],
+            if (onAddPhoto != null) ...[
+              const SizedBox(height: 18),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: onAddPhoto,
+                  icon: const Icon(Icons.add_a_photo_outlined, size: 20),
+                  label: const Text('Add photo'),
+                ),
               ),
             ],
           ],

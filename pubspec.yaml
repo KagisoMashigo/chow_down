@@ -1,12 +1,13 @@
 name: chow_down
 description: "Every recipe you love, in one place, ready to cook."
 publish_to: 'none'
-version: 2.0.0+13
+version: 2.0.0+14
 
 environment:
   sdk: ^3.14.0
 
 dependencies:
+  archive: ^4.7.1
   cloud_firestore: ^7.3.0
   cupertino_icons: ^2.0.0
   cupertino_ui: ^1.1.8
@@ -19,10 +20,13 @@ dependencies:
   google_sign_in: ^7.2.0
   html: ^0.15.8
   http: ^1.7.0
+  image: ^4.13.1
   image_picker: ^1.2.4
   material_ui: ^1.1.0
   path: ^1.9.1
   path_provider: ^2.1.6
+  pdfium_flutter: ^0.4.4
+  pdfrx_engine: ^0.10.7
   provider: ^6.1.6
   share_plus: ^13.3.1
   timezone: ^0.11.2
@@ -31,6 +35,7 @@ dependencies:
   wakelock_plus: ^1.8.2
   webview_flutter: ^4.14.1
   webview_flutter_wkwebview: ^3.27.2
+  xml: ^7.2.0
 
 dev_dependencies:
   flutter_test:
