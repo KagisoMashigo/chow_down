@@ -131,7 +131,7 @@ class _TimerSheet extends StatelessWidget {
     final rang = timer.rang(timers.now);
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

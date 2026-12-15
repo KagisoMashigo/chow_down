@@ -6,6 +6,7 @@ import '../data/shopping_list.dart';
 import '../recipe/shopping.dart';
 import '../recipe/words.dart';
 import '../ui/look.dart';
+import '../ui/native.dart';
 import '../ui/parts.dart';
 
 /// What to buy, in the order of a walk round the shop.
@@ -62,7 +63,7 @@ class _ShoppingPageState extends State<ShoppingPage> {
               Builder(
                 builder: (context) => IconButton(
                   tooltip: 'Share the list',
-                  icon: const Icon(Icons.ios_share),
+                  icon: Icon(context.shareIcon),
                   onPressed: () {
                     final box = context.findRenderObject() as RenderBox?;
                     SharePlus.instance.share(

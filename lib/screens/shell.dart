@@ -29,10 +29,25 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   late int _tab = widget.tab;
   late final _visited = {_tab};
 
+  /// One each, so going to the top of a tab leaves the others where they were.
+  final _scrolls = [for (var i = 0; i < 4; i++) ScrollController()];
+
   void go(int tab) => setState(() {
     _tab = tab;
     _visited.add(tab);
   });
+
+  void _toTop() {
+    final scroll = _scrolls[_tab];
+    if (!scroll.hasClients) return;
+    context.still
+        ? scroll.jumpTo(0)
+        : scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+          );
+  }
 
   @override
   void initState() {
@@ -53,6 +68,9 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    for (final s in _scrolls) {
+      s.dispose();
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -76,7 +94,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       badge: badge,
       onTap: () {
         tap();
-        go(tab);
+        _tab == tab ? _toTop() : go(tab);
       },
     );
     return PopScope(
@@ -84,71 +102,80 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) go(0);
       },
-      child: Scaffold(
-        body: IndexedStack(
-          index: _tab,
-          children: [
-            for (final (i, page) in const [
-              CookbookPage(),
-              DiscoverPage(),
-              ShoppingPage(),
-              YouPage(),
-            ].indexed)
-              _visited.contains(i) ? TickerMode(enabled: i == _tab, child: page) : const SizedBox(),
-          ],
-        ),
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const TimerBar(),
-            Material(
-              color: Colors.black,
-              child: SafeArea(
-                top: false,
-                child: SizedBox(
-                  height: 64,
-                  child: Row(
-                    children: [
-                      item(0, Icons.menu_book_outlined, Icons.menu_book, 'Cookbook'),
-                      item(1, Icons.explore_outlined, Icons.explore, 'Discover'),
-                      Expanded(
-                        child: Center(
-                          child: Semantics(
-                            button: true,
-                            label: 'Add a recipe',
-                            child: Material(
-                              color: Accent.raspberry.color,
-                              borderRadius: corners,
-                              child: InkWell(
+      // A tap on the iPhone's status bar goes to the top of the open tab.
+      child: PrimaryScrollController(
+        controller: _scrolls[_tab],
+        child: Scaffold(
+          body: IndexedStack(
+            index: _tab,
+            children: [
+              for (final (i, page) in const [
+                CookbookPage(),
+                DiscoverPage(),
+                ShoppingPage(),
+                YouPage(),
+              ].indexed)
+                _visited.contains(i)
+                    ? TickerMode(
+                        enabled: i == _tab,
+                        child: PrimaryScrollController(controller: _scrolls[i], child: page),
+                      )
+                    : const SizedBox(),
+            ],
+          ),
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const TimerBar(),
+              Material(
+                color: Colors.black,
+                child: SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    height: 64,
+                    child: Row(
+                      children: [
+                        item(0, Icons.menu_book_outlined, Icons.menu_book, 'Cookbook'),
+                        item(1, Icons.explore_outlined, Icons.explore, 'Discover'),
+                        Expanded(
+                          child: Center(
+                            child: Semantics(
+                              button: true,
+                              label: 'Add a recipe',
+                              child: Material(
+                                color: Accent.raspberry.color,
                                 borderRadius: corners,
-                                onTap: () {
-                                  tap();
-                                  openAdd(context);
-                                },
-                                child: const SizedBox(
-                                  width: 52,
-                                  height: 48,
-                                  child: Icon(Icons.add, color: Colors.white, size: 30),
+                                child: InkWell(
+                                  borderRadius: corners,
+                                  onTap: () {
+                                    tap();
+                                    openAdd(context);
+                                  },
+                                  child: const SizedBox(
+                                    width: 52,
+                                    height: 48,
+                                    child: Icon(Icons.add, color: Colors.white, size: 30),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      item(
-                        2,
-                        Icons.shopping_basket_outlined,
-                        Icons.shopping_basket,
-                        'Shopping',
-                        badge: left,
-                      ),
-                      item(3, Icons.person_outline, Icons.person, 'You'),
-                    ],
+                        item(
+                          2,
+                          Icons.shopping_basket_outlined,
+                          Icons.shopping_basket,
+                          'Shopping',
+                          badge: left,
+                        ),
+                        item(3, Icons.person_outline, Icons.person, 'You'),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

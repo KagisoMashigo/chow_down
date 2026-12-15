@@ -284,23 +284,3 @@ String dayText(DateTime date, {DateTime? now}) {
   if (days == 1) return 'yesterday';
   return 'on ${d.day} ${_months[d.month - 1]}${d.year == n.year ? '' : ' ${d.year}'}';
 }
-
-Future<bool> confirm(
-  BuildContext context, {
-  required String title,
-  String? text,
-  required String yes,
-  String no = 'Cancel',
-}) async =>
-    await showAdaptiveDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog.adaptive(
-        title: Text(title),
-        content: text == null ? null : Text(text),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(no)),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
-        ],
-      ),
-    ) ??
-    false;

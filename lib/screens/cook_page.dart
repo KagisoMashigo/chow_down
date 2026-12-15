@@ -11,6 +11,7 @@ import '../recipe/recipe.dart';
 import '../recipe/words.dart';
 import '../ui/logo.dart';
 import '../ui/look.dart';
+import '../ui/native.dart';
 import '../ui/parts.dart';
 import '../ui/timer_bar.dart';
 import 'recipe_page.dart';
@@ -212,7 +213,7 @@ class _CookPageState extends State<CookPage> {
                   padding: EdgeInsets.zero,
                 ),
                 onPressed: () => _go(_page - 1),
-                child: const Icon(Icons.arrow_back, size: 30, semanticLabel: 'Back'),
+                child: Icon(context.backIcon, size: 30, semanticLabel: 'Back'),
               ),
             ),
             const SizedBox(width: 12),

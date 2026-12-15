@@ -11,6 +11,7 @@ import '../recipe/amounts.dart';
 import '../sync/account.dart';
 import '../sync/cloud_sync.dart';
 import '../ui/look.dart';
+import '../ui/native.dart';
 import '../ui/parts.dart';
 import 'recipe_page.dart';
 import 'sign_in_page.dart';
@@ -71,6 +72,7 @@ class YouPage extends StatelessWidget {
                     title: 'Sign out?',
                     text: 'Recipes stay on this phone',
                     yes: 'Sign out',
+                    danger: true,
                   )) {
                     return;
                   }
@@ -144,39 +146,15 @@ class YouPage extends StatelessWidget {
 
   Future<void> _delete(BuildContext context, Account account) async {
     final password = TextEditingController();
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete account?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Your account and backed-up recipes are deleted for good. Recipes on this phone stay.',
-            ),
-            if (account.usesPassword) ...[
-              const SizedBox(height: 16),
-              TextField(
-                controller: password,
-                obscureText: true,
-                autofillHints: const [AutofillHints.password],
-                decoration: const InputDecoration(hintText: 'Password'),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: context.colors.error),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final sure = await confirm(
+      context,
+      title: 'Delete account?',
+      text: 'Your account and backed-up recipes are deleted for good. Recipes on this phone stay.',
+      yes: 'Delete',
+      danger: true,
+      password: account.usesPassword ? password : null,
     );
-    if (sure != true) return;
+    if (!sure) return;
     String? message;
     try {
       if (await account.delete(password: password.text)) message = 'Account deleted';

@@ -12,6 +12,7 @@ import '../recipe/amounts.dart';
 import '../recipe/recipe.dart';
 import '../recipe/words.dart';
 import '../ui/look.dart';
+import '../ui/native.dart';
 import '../ui/parts.dart';
 import '../ui/timer_bar.dart';
 import 'cook_page.dart';
@@ -67,7 +68,7 @@ class _RecipePageState extends State<RecipePage> {
             scrolledUnderElevation: 0,
             systemOverlayStyle: overlayOn(hasPhoto ? Accent.raspberry : accent),
             leading: _Square(
-              icon: Icons.arrow_back,
+              icon: context.backIcon,
               label: 'Back',
               onTap: () => Navigator.maybePop(context),
             ),
@@ -83,10 +84,15 @@ class _RecipePageState extends State<RecipePage> {
                   },
                 ),
                 Builder(
-                  builder: (context) => _Square(
-                    icon: Icons.more_horiz,
-                    label: 'More',
-                    onTap: () => _more(context, kept, scale, units),
+                  builder: (anchor) => NativeMenu(
+                    choices: [
+                      const Choice('edit', 'Edit', icon: Icons.edit_outlined),
+                      Choice('share', 'Share', icon: context.shareIcon),
+                      const Choice('delete', 'Delete', icon: Icons.delete_outline, danger: true),
+                    ],
+                    onChosen: (what) => _more(anchor, what, kept, scale, units),
+                    button: (context, open) =>
+                        _Square(icon: context.moreIcon, label: 'More', onTap: open),
                   ),
                 ),
               ],
@@ -362,38 +368,19 @@ class _RecipePageState extends State<RecipePage> {
     );
   }
 
-  Future<void> _more(BuildContext anchor, Recipe r, double scale, UnitSystem units) async {
-    final what = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            for (final (id, icon, label) in const [
-              ('edit', Icons.edit_outlined, 'Edit'),
-              ('share', Icons.ios_share, 'Share'),
-              ('delete', Icons.delete_outline, 'Delete'),
-            ])
-              ListTile(
-                minTileHeight: 58,
-                leading: Icon(icon, color: id == 'delete' ? context.colors.error : null),
-                title: Text(
-                  label,
-                  style: context.texts.titleMedium!.copyWith(
-                    color: id == 'delete' ? context.colors.error : null,
-                  ),
-                ),
-                onTap: () => Navigator.pop(context, id),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || !anchor.mounted) return;
+  Future<void> _more(
+    BuildContext anchor,
+    String what,
+    Recipe r,
+    double scale,
+    UnitSystem units,
+  ) async {
     switch (what) {
       case 'edit':
-        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => EditPage(recipe: r)));
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => EditPage(recipe: r)),
+        );
       case 'share':
         final box = anchor.findRenderObject() as RenderBox?;
         await SharePlus.instance.share(
@@ -627,21 +614,24 @@ class _UnitsButton extends StatelessWidget {
   final UnitSystem units;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<UnitSystem>(
-    tooltip: 'Units',
-    initialValue: units,
-    onSelected: (u) => context.read<Preferences>().units = u,
-    itemBuilder: (_) => [
-      for (final u in UnitSystem.values) PopupMenuItem(value: u, child: Text(unitsName(u))),
-    ],
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: Text(unitsName(units), style: const TextStyle(fontSize: 16))),
-          const Icon(Icons.arrow_drop_down),
-        ],
+  Widget build(BuildContext context) => NativeMenu(
+    choices: [for (final u in UnitSystem.values) Choice(u, unitsName(u))],
+    selected: units,
+    onChosen: (u) => context.read<Preferences>().units = u,
+    button: (context, open) => Tooltip(
+      message: 'Units',
+      child: InkWell(
+        onTap: open,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(unitsName(units), style: const TextStyle(fontSize: 16))),
+              Icon(context.apple ? Icons.unfold_more : Icons.arrow_drop_down),
+            ],
+          ),
+        ),
       ),
     ),
   );
@@ -711,7 +701,7 @@ class _Notes extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       builder: (context) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,

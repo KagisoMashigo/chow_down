@@ -6,6 +6,8 @@ import 'package:chow_down/recipe/recipe.dart';
 import 'package:chow_down/screens/add_page.dart';
 import 'package:chow_down/screens/edit_page.dart';
 import 'package:chow_down/screens/sign_in_page.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoAlertDialog, CupertinoMenuItem;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -53,6 +55,8 @@ Recipe _recipe(String id, String title, {int servings = 4}) => Recipe(
   addedAt: DateTime(2026, 1, int.parse(id)),
   updatedAt: DateTime(2026),
 );
+
+const _phones = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
 
 void main() {
   late Directory home;
@@ -150,7 +154,7 @@ void main() {
         navigator.pop();
         await tester.pumpAndSettle();
       }
-    });
+    }, variant: _phones);
   }
 
   testWidgets('the welcome fits with large text', (tester) async {
@@ -193,7 +197,7 @@ void main() {
     expect(kitchen.cookbook.byId('3')!.title, 'Pie');
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();
-  });
+  }, variant: _phones);
 
   testWidgets('leaving a half-written recipe asks first', (tester) async {
     await start(tester);
@@ -212,7 +216,50 @@ void main() {
     expect(saved.title, 'Better pie');
     expect((saved.prepMinutes, saved.cookMinutes), (15, 75), reason: 'untouched times stay');
     expect(saved.ingredients.last.title, 'For the topping that goes on at the end');
-  });
+  }, variant: _phones);
+
+  testWidgets('menus and dialogs are the phone’s own', (tester) async {
+    final apple = debugDefaultTargetPlatformOverride == TargetPlatform.iOS;
+    await start(tester);
+    await tap(tester, find.text('Pie'));
+    await tap(tester, find.byTooltip('Units'));
+    expect(find.byType(CupertinoMenuItem), apple ? findsNWidgets(3) : findsNothing);
+    await tap(tester, find.text('Metric'));
+    expect(kitchen.preferences.units.name, 'metric');
+    await tap(tester, find.byTooltip('More'));
+    await tap(tester, find.text('Edit'));
+    await tester.enterText(find.byType(TextField).first, 'Better pie');
+    await tester.pump();
+    await tap(tester, find.byTooltip('Close'));
+    expect(find.byType(CupertinoAlertDialog), apple ? findsOneWidget : findsNothing);
+    await tap(tester, find.text('Discard'));
+    expect(find.byType(EditPage), findsNothing);
+  }, variant: _phones);
+
+  testWidgets('going to the top moves only the open tab', (tester) async {
+    tester.view.padding = const FakeViewPadding(top: 100);
+    await start(tester, size: const Size(390, 500));
+    ScrollPosition position(String title) =>
+        Scrollable.of(tester.element(find.text(title, skipOffstage: false).first)).position;
+    final cookbook = position('Search recipes or ingredients');
+    cookbook.jumpTo(120);
+    await tap(tester, find.text('You').last);
+    final you = position('Units');
+    you.jumpTo(80);
+    await tester.pump();
+    await tester.tap(find.text('You').last);
+    await tester.pumpAndSettle();
+    expect((you.pixels, cookbook.pixels), (0, 120));
+    you.jumpTo(80);
+    // What iOS sends when the status bar is tapped.
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.statusBar.name,
+      SystemChannels.statusBar.codec.encodeMethodCall(const MethodCall('handleScrollToTop')),
+      null,
+    );
+    await tester.pumpAndSettle();
+    expect((you.pixels, cookbook.pixels), (0, 120));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('search looks in the ingredients too', (tester) async {
     await start(tester);

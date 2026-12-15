@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import '../import/page_reader.dart';
 import '../ui/look.dart';
+import '../ui/native.dart';
 
 /// A small browser, for sites that only open for people and for looking around. The person
 /// visits the page, and the recipe is read from what's in front of them when they ask.
@@ -45,6 +47,9 @@ class _BrowserPageState extends State<BrowserPage> {
         ),
       )
       ..loadRequest(widget.url);
+    // Swipe from the edge to go back a page, as in Safari.
+    final platform = _web.platform;
+    if (platform is WebKitWebViewController) platform.setAllowsBackForwardNavigationGestures(true);
   }
 
   void _update(VoidCallback change) {
@@ -101,11 +106,7 @@ class _BrowserPageState extends State<BrowserPage> {
           style: display(18, weight: FontWeight.w600, color: Colors.white),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Back',
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => _web.goBack(),
-          ),
+          IconButton(tooltip: 'Back', icon: Icon(context.backIcon), onPressed: () => _web.goBack()),
           IconButton(
             tooltip: 'Open in browser',
             icon: const Icon(Icons.open_in_new),

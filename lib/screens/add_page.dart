@@ -137,7 +137,7 @@ class _AddPageState extends State<AddPage> with WidgetsBindingObserver {
   Future<void> _browse(Uri url) async {
     final found = await Navigator.push<FoundRecipe>(
       context,
-      MaterialPageRoute(builder: (_) => BrowserPage(url: url)),
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => BrowserPage(url: url)),
     );
     if (found != null && mounted) _show(found);
   }
@@ -147,6 +147,7 @@ class _AddPageState extends State<AddPage> with WidgetsBindingObserver {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute<void>(
+        fullscreenDialog: true,
         builder: (_) => EditPage(
           recipe: Recipe(id: newId(), title: '', addedAt: now, updatedAt: now),
           isNew: true,

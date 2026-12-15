@@ -14,6 +14,7 @@ import 'screens/shell.dart';
 import 'sync/account.dart';
 import 'sync/cloud_sync.dart';
 import 'ui/look.dart';
+import 'ui/native.dart';
 
 /// Everything the app keeps, opened from one folder.
 class Kitchen {
@@ -56,6 +57,7 @@ class ChowDown extends StatelessWidget {
     builder: (context, _) => MaterialApp(
       title: 'Chow Down',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const NativeScrolling(),
       theme: look(Brightness.light),
       darkTheme: look(Brightness.dark),
       themeMode: context.select<Preferences, ThemeMode>((p) => p.theme),

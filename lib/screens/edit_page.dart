@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../data/cookbook.dart';
 import '../recipe/recipe.dart';
 import '../ui/look.dart';
+import '../ui/native.dart';
 import '../ui/parts.dart';
 import 'recipe_page.dart';
 
@@ -53,29 +54,10 @@ class _EditPageState extends State<EditPage> {
   }
 
   Future<void> _pickPhoto() async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            ListTile(
-              minTileHeight: 58,
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-            ListTile(
-              minTileHeight: 58,
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose a photo'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-          ],
-        ),
-      ),
-    );
+    final source = await choose(context, const [
+      Choice(ImageSource.camera, 'Take a photo', icon: Icons.photo_camera_outlined),
+      Choice(ImageSource.gallery, 'Choose a photo', icon: Icons.photo_library_outlined),
+    ]);
     if (source == null) return;
     try {
       final photo = await ImagePicker().pickImage(source: source, maxWidth: 1800, imageQuality: 86);
@@ -175,6 +157,7 @@ class _EditPageState extends State<EditPage> {
           title: 'Discard changes?',
           yes: 'Discard',
           no: 'Keep editing',
+          danger: true,
         );
         if (leave && context.mounted) Navigator.pop(context);
       },

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,7 +96,13 @@ ThemeData look(Brightness brightness) {
     onInverseSurface: dark ? ink : Colors.white,
     inversePrimary: Accent.mango.color,
   );
-  final base = ThemeData(colorScheme: colors, fontFamily: 'Lato', scaffoldBackgroundColor: paper);
+  final base = ThemeData(
+    colorScheme: colors,
+    fontFamily: 'Lato',
+    scaffoldBackgroundColor: paper,
+    // Ripples are Android's. An iPhone only darkens what you press.
+    splashFactory: defaultTargetPlatform == TargetPlatform.iOS ? NoSplash.splashFactory : null,
+  );
   final button = ButtonStyle(
     shape: const WidgetStatePropertyAll(square),
     minimumSize: const WidgetStatePropertyAll(Size(48, 52)),
@@ -164,6 +171,7 @@ ThemeData look(Brightness brightness) {
     dialogTheme: const DialogThemeData(shape: square),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: paper,
+      showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
       ),
