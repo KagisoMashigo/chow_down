@@ -45,6 +45,12 @@ class _ShoppingPageState extends State<ShoppingPage> {
     context.say('Ticked items cleared', action: 'Undo', onAction: () => list.restore(before));
   }
 
+  void _clearAll(ShoppingList list) {
+    final before = list.lines;
+    list.remove(before);
+    context.say('Shopping list cleared', action: 'Undo', onAction: () => list.restore(before));
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = context.watch<ShoppingList>();
@@ -59,6 +65,12 @@ class _ShoppingPageState extends State<ShoppingPage> {
           'Shopping',
           Accent.sorbet,
           actions: [
+            if (list.lines.isNotEmpty)
+              IconButton(
+                tooltip: 'Clear the list',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _clearAll(list),
+              ),
             if (todo.isNotEmpty)
               Builder(
                 builder: (context) => IconButton(

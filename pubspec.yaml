@@ -1,7 +1,7 @@
 name: chow_down
 description: "Every recipe you love, in one place, ready to cook."
 publish_to: 'none'
-version: 2.0.0+14
+version: 2.0.0+15
 
 environment:
   sdk: ^3.14.0

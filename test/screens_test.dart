@@ -200,6 +200,24 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('the whole shopping list is cleared, and put back', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('Shopping').last);
+    expect(find.byTooltip('Clear the list'), findsNothing);
+    kitchen.shopping.add(['2 onions', '500g beef', 'milk']);
+    kitchen.shopping.tick([kitchen.shopping.lines.first], true);
+    await tester.pump();
+    await tap(tester, find.byTooltip('Clear the list'));
+    expect(kitchen.shopping.lines, isEmpty);
+    expect(find.text('Shopping list is empty'), findsOneWidget);
+    expect(find.byTooltip('Clear the list'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect([for (final l in kitchen.shopping.lines) l.done], [true, false, false]);
+    await tester.pumpAndSettle();
+  }, variant: _phones);
+
   testWidgets('recipes are chosen from a book, and saved one by one', (tester) async {
     await start(tester, full: false);
     final copy = File('${home.path}/shared')
