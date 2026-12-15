@@ -85,10 +85,7 @@ class _SignInPageState extends State<SignInPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _busy ? const ChompingLogo(size: 88) : const Logo(size: 88),
-              ),
+              Center(child: _busy ? const ChompingLogo(size: 88) : const Logo(size: 88)),
               const SizedBox(height: 28),
               Text(
                 _new ? 'Create account' : 'Sign in',

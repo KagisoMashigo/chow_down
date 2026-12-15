@@ -8,7 +8,7 @@ import '../data/cookbook.dart';
 import '../recipe/recipe.dart';
 import 'look.dart';
 
-/// A page's coloured top, with its name in big letters that shrink as you scroll.
+/// A page's coloured top: its name in big letters, with any buttons on the same row.
 class AccentBar extends StatelessWidget {
   const AccentBar(this.title, this.accent, {super.key, this.actions = const []});
 
@@ -19,21 +19,18 @@ class AccentBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SliverAppBar(
     pinned: true,
-    expandedHeight: 132,
+    toolbarHeight: 60,
+    titleSpacing: 20,
+    centerTitle: false,
     backgroundColor: accent.color,
     surfaceTintColor: Colors.transparent,
     scrolledUnderElevation: 0,
     foregroundColor: accent.on,
     systemOverlayStyle: overlayOn(accent),
     actions: actions,
-    flexibleSpace: FlexibleSpaceBar(
-      titlePadding: const EdgeInsetsDirectional.only(start: 20, bottom: 14),
-      centerTitle: false,
-      expandedTitleScale: 1.9,
-      title: Text(
-        title,
-        style: display(22, weight: FontWeight.w800, color: accent.on),
-      ),
+    title: Text(
+      title,
+      style: display(34, weight: FontWeight.w800, color: accent.on),
     ),
   );
 }

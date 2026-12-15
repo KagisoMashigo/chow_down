@@ -4,36 +4,30 @@ import 'package:material_ui/material_ui.dart';
 
 import 'look.dart';
 
-/// The original block: CHOW over DOWN, in a white frame. It opens along the middle.
+/// The app icon: CHOW over DOWN, white on black. It opens along the middle.
+/// The sizes match `block` in tools/make_icons.py, which draws the icon itself.
 class Logo extends StatelessWidget {
-  const Logo({super.key, this.size = 64, this.open = 0, this.frame = true});
+  const Logo({super.key, this.size = 64, this.open = 0});
 
   final double size;
 
   /// How wide the mouth is: 0 is shut, 1 is wide open.
   final double open;
-  final bool frame;
 
   @override
   Widget build(BuildContext context) {
-    final line = size * .025;
     Widget half(String word, {required bool top}) => Transform.rotate(
       angle: (top ? -1 : 1) * open * .2,
       alignment: top ? Alignment.bottomLeft : Alignment.topLeft,
       child: Container(
         width: size,
         height: size / 2,
-        alignment: top ? const Alignment(0, .62) : const Alignment(0, -.62),
+        alignment: Alignment(0, top ? 1.153 : -.937),
         decoration: BoxDecoration(
           color: Colors.black,
-          border: frame
-              ? Border(
-                  top: top ? BorderSide(color: Colors.white, width: line) : BorderSide.none,
-                  bottom: top ? BorderSide.none : BorderSide(color: Colors.white, width: line),
-                  left: BorderSide(color: Colors.white, width: line),
-                  right: BorderSide(color: Colors.white, width: line),
-                )
-              : null,
+          borderRadius: top
+              ? const BorderRadius.vertical(top: corner)
+              : const BorderRadius.vertical(bottom: corner),
         ),
         child: Text(
           word,
@@ -41,7 +35,7 @@ class Logo extends StatelessWidget {
           overflow: TextOverflow.visible,
           textScaler: TextScaler.noScaling,
           style: display(
-            size * .275,
+            size * .2455,
             weight: FontWeight.w800,
             color: Colors.white,
             height: 1,

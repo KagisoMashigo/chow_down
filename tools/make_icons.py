@@ -14,7 +14,7 @@ IOS = ROOT / "ios/Runner/Assets.xcassets"
 RES = ROOT / "android/app/src/main/res"
 
 
-def block(size, word=0.80, frame=False, background=(0, 0, 0, 255), ink="white"):
+def block(size, word=0.80, background=(0, 0, 0, 255), ink="white"):
     """CHOW over DOWN. `word` is how much of the width the letters take."""
     s = size * 4  # Drawn large and shrunk, for smooth edges.
     image = Image.new("RGBA", (s, s), background)
@@ -29,9 +29,6 @@ def block(size, word=0.80, frame=False, background=(0, 0, 0, 255), ink="white"):
     first = (s - height * 2 - gap) / 2 + height
     for word_, y in (("CHOW", first), ("DOWN", first + gap + height)):
         draw.text((s / 2, y), word_, font=font, fill=ink, anchor="ms")
-    if frame:
-        line = int(s * 0.025)
-        draw.rectangle((0, 0, s - 1, s - 1), outline="white", width=line)
     return image.resize((size, size), Image.LANCZOS)
 
 
@@ -47,13 +44,13 @@ for entry in json.loads((icons / "Contents.json").read_text())["images"]:
     save(block(round(side)), icons / entry["filename"], flat=True)
 for scale in (1, 2, 3):
     suffix = "" if scale == 1 else f"@{scale}x"
-    save(block(132 * scale, frame=True), IOS / f"LaunchImage.imageset/LaunchImage{suffix}.png")
+    save(block(132 * scale), IOS / f"LaunchImage.imageset/LaunchImage{suffix}.png")
 
 # Android: the launcher cuts a shape from the middle two thirds of the foreground.
 clear = (0, 0, 0, 0)
 for name, scale in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
     save(block(round(48 * scale)), RES / f"mipmap-{name}/ic_launcher.png")
     save(block(round(108 * scale), word=0.44, background=clear), RES / f"mipmap-{name}/ic_launcher_foreground.png")
-    save(block(round(132 * scale), frame=True), RES / f"drawable-{name}/launch_logo.png")
+    save(block(round(132 * scale)), RES / f"drawable-{name}/launch_logo.png")
 
 save(block(1024), ROOT / "assets/images/icon.png", flat=True)

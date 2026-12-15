@@ -100,7 +100,7 @@ class _CookbookPageState extends State<CookbookPage> {
         AccentBar(
           'Cookbook',
           Accent.mango,
-          actions: const [Padding(padding: EdgeInsets.only(right: 16), child: Logo(size: 44))],
+          actions: const [Padding(padding: EdgeInsets.only(right: 20), child: Logo(size: 44))],
         ),
         SliverToBoxAdapter(
           child: ColoredBox(

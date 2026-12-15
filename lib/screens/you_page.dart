@@ -10,7 +10,6 @@ import '../data/preferences.dart';
 import '../recipe/amounts.dart';
 import '../sync/account.dart';
 import '../sync/cloud_sync.dart';
-import '../ui/logo.dart';
 import '../ui/look.dart';
 import '../ui/parts.dart';
 import 'recipe_page.dart';
@@ -88,24 +87,6 @@ class YouPage extends StatelessWidget {
                   danger: true,
                 ),
               ],
-              const SizedBox(height: 40),
-              const Align(alignment: Alignment.centerLeft, child: Logo(size: 84)),
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    textStyle: const TextStyle(
-                      fontFamily: 'Lato',
-                      fontSize: 15,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                  onPressed: () => showLicensePage(context: context, applicationName: 'Chow Down'),
-                  child: const Text('Open source licences'),
-                ),
-              ),
             ],
           ),
         ),

@@ -40,3 +40,7 @@ send an email or start a discussion on GitHub.
 
 Kagiso Mashigo
 testerkagiso@gmail.com
+
+## Open source licences
+
+Chow Down is built with open source packages and fonts. [Read their licences](LICENCES.txt).

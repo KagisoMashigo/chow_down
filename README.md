@@ -86,6 +86,8 @@ firebase emulators:exec --only auth,firestore --project demo-chow-down \
 - **TheMealDB** is free with the test key `1` for development and personal use. An app in a store
   should use [its own key](https://www.themealdb.com/api.php), in `lib/import/meal_db.dart`.
 - The icons and launch screens are drawn by `tools/make_icons.py`.
+- **Licences.** The privacy policy links to `LICENCES.txt`. After changing packages, build the APK and
+  run `tools/make_licences.py` to update the file.
 
 ## Layout
 
