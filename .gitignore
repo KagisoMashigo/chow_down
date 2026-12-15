@@ -100,3 +100,7 @@ web/firebase-config.js
 
 # Firebase configuration files
 ios/Runner/GoogleService-Info.plist
+
+# An app keeps its exact versions, so a build can be repeated.
+!pubspec.lock
+!ios/**/Package.resolved

@@ -1,0 +1,242 @@
+import 'dart:io';
+
+import 'package:chow_down/app.dart';
+import 'package:chow_down/data/timers.dart';
+import 'package:chow_down/recipe/recipe.dart';
+import 'package:chow_down/screens/add_page.dart';
+import 'package:chow_down/screens/edit_page.dart';
+import 'package:chow_down/screens/sign_in_page.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _Silent implements Alarm {
+  @override
+  Future<bool> set(int id, DateTime at, String title, String body) async => false;
+  @override
+  Future<void> cancel(int id) async {}
+  @override
+  Future<void> askToRingOnTime() async {}
+}
+
+final _web = MockClient((r) async {
+  if (r.url.path.contains('filter.php')) {
+    return http.Response(
+      '{"meals":[{"idMeal":"1","strMeal":"Pie","strMealThumb":"https://x.example/p.jpg"}]}',
+      200,
+    );
+  }
+  return http.Response('', 404);
+});
+
+Recipe _recipe(String id, String title, {int servings = 4}) => Recipe(
+  id: id,
+  title: title,
+  description: 'A long and winding description of where this dish came from. ' * 4,
+  author: 'Someone with quite a long name',
+  sourceName: 'A Site With A Long Name',
+  sourceUrl: 'https://x.example/$id',
+  prepMinutes: 15,
+  cookMinutes: 75,
+  servings: servings,
+  ingredients: const [
+    Section(['2 tbsp olive oil', '1 onion, finely chopped and left to sit', '400g tin tomatoes']),
+    Section(['1 egg', 'salt'], title: 'For the topping that goes on at the end'),
+  ],
+  method: const [
+    Section(['Fry the onion in the olive oil for 10 minutes, then simmer for 1 hour 30 minutes.']),
+    Section(['Add the egg. Bake at 350°F for 15 to 20 minutes.'], title: 'Topping'),
+  ],
+  tags: const ['dinner', 'slow'],
+  addedAt: DateTime(2026, 1, int.parse(id)),
+  updatedAt: DateTime(2026),
+);
+
+void main() {
+  late Directory home;
+  late Kitchen kitchen;
+
+  setUpAll(() async {
+    // With the test font, every letter is a wide square, and nothing fits as it really does.
+    for (final (family, file) in [('Outfit', 'Outfit'), ('Lato', 'Lato-Regular')]) {
+      final bytes = File('assets/fonts/$file.ttf').readAsBytesSync();
+      await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    }
+  });
+
+  setUp(() {
+    home = Directory.systemTemp.createTempSync('screens');
+    kitchen = Kitchen(home, _Silent(), client: _web);
+    // Writing files doesn't finish inside a widget test's own clock.
+    addTearDown(() => home.deleteSync(recursive: true));
+  });
+
+  Future<void> start(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    double text = 1,
+    bool full = true,
+    int tab = 0,
+  }) async {
+    tester.view.physicalSize = size * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = text;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    if (full) {
+      await tester.runAsync(() async {
+        await kitchen.cookbook.save(_recipe('1', 'Tomato bake with an egg on it'));
+        await kitchen.cookbook.save(_recipe('2', 'Supercalifragilistic stew'));
+        await kitchen.cookbook.save(_recipe('3', 'Pie'));
+      });
+    }
+    await tester.pumpWidget(ChowDown(kitchen, tab: tab));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    // Lists only build what's near the screen.
+    for (var i = 0; i < 12 && finder.evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -150));
+      await tester.pump();
+    }
+    await tester.ensureVisible(finder.first);
+    await tester.pumpAndSettle();
+    await tester.tap(finder.first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  for (final (name, size, text) in [
+    ('an ordinary phone', const Size(390, 844), 1.0),
+    ('a small phone', const Size(320, 568), 1.0),
+    ('a small phone with large text', const Size(320, 640), 2.0),
+    ('a phone on its side', const Size(844, 390), 1.3),
+    ('a tablet', const Size(1024, 1366), 1.0),
+  ]) {
+    testWidgets('everything fits on $name', (tester) async {
+      await start(tester, size: size, text: text);
+      kitchen.shopping.add(['2 onions', '500g beef', '1 cup beef'], recipe: 'Pie');
+      for (final tab in ['Discover', 'Shopping', 'You', 'Cookbook']) {
+        await tap(tester, find.text(tab).last);
+      }
+      await tap(tester, find.text('Pie'));
+      expect(find.text('Start cooking'), findsOneWidget);
+      final page = find.byType(CustomScrollView).last;
+      for (var i = 0; i < 8; i++) {
+        await tester.drag(page, const Offset(0, -260));
+        await tester.pump();
+      }
+      await tap(tester, find.text('Start cooking'));
+      await tap(tester, find.text('Start'));
+      await tap(tester, find.byIcon(Icons.timer_outlined));
+      expect(kitchen.timers.all, hasLength(1));
+      await tap(tester, find.text('Next'));
+      await tap(tester, find.text('Finish'));
+      expect(find.text('Recipe finished'), findsOneWidget);
+      await kitchen.timers.stop(1);
+      await tap(tester, find.byTooltip('Stop cooking'));
+      await tap(tester, find.byTooltip('More'));
+      await tap(tester, find.text('Edit'));
+      expect(find.byType(EditPage), findsOneWidget);
+      await tap(tester, find.byTooltip('Close'));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      for (final p in const [AddPage(), SignInPage()]) {
+        navigator.push(MaterialPageRoute<void>(builder: (_) => p));
+        await tester.pumpAndSettle();
+        navigator.pop();
+        await tester.pumpAndSettle();
+      }
+    });
+  }
+
+  testWidgets('the welcome fits with large text', (tester) async {
+    await start(tester, size: const Size(320, 568), text: 2, full: false);
+    expect(find.text('Add your first recipe'), findsOneWidget);
+  });
+
+  testWidgets('a pasted recipe can be kept, and scaled', (tester) async {
+    await start(tester, full: false);
+    await tap(tester, find.text('Add your first recipe'));
+    await tester.enterText(
+      find.byType(TextField),
+      'Gran’s stew\nServes 2\nIngredients\n1 onion\n300g beef\nMethod\n1. Fry.\n2. Wait 2 hours.',
+    );
+    await tester.pump();
+    await tap(tester, find.text('Find recipe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gran’s stew'), findsOneWidget);
+    await tap(tester, find.byTooltip('Increase amount'));
+    await tap(tester, find.byTooltip('Increase amount'));
+    expect(find.text('Serves 4'), findsOneWidget);
+    expect(find.textContaining('600g beef', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Save recipe'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(kitchen.cookbook.recipes.single.title, 'Gran’s stew');
+    expect(find.text('Start cooking'), findsOneWidget);
+  });
+
+  testWidgets('a deleted recipe can be brought back', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('Pie'));
+    await tap(tester, find.byTooltip('More'));
+    await tap(tester, find.text('Delete'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(kitchen.cookbook.byId('3'), isNull);
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(kitchen.cookbook.byId('3')!.title, 'Pie');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('leaving a half-written recipe asks first', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('Pie'));
+    await tap(tester, find.byTooltip('More'));
+    await tap(tester, find.text('Edit'));
+    await tester.enterText(find.byType(TextField).first, 'Better pie');
+    await tester.pump();
+    await tap(tester, find.byTooltip('Close'));
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tap(tester, find.text('Keep editing'));
+    await tester.tap(find.text('Save'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    final saved = kitchen.cookbook.byId('3')!;
+    expect(saved.title, 'Better pie');
+    expect((saved.prepMinutes, saved.cookMinutes), (15, 75), reason: 'untouched times stay');
+    expect(saved.ingredients.last.title, 'For the topping that goes on at the end');
+  });
+
+  testWidgets('search looks in the ingredients too', (tester) async {
+    await start(tester);
+    await tester.enterText(find.byType(TextField), 'tomato bake');
+    await tester.pumpAndSettle();
+    expect(find.text('Tomato bake with an egg on it'), findsOneWidget);
+    expect(find.text('Supercalifragilistic stew'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'olive');
+    await tester.pumpAndSettle();
+    expect(find.text('Supercalifragilistic stew'), findsOneWidget);
+  });
+
+  testWidgets('a link shared from another app is fetched right away', (tester) async {
+    await start(tester, full: false);
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'chow_down/platform',
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('shared', 'Try this https://nowhere.invalid/pie'),
+      ),
+      (_) {},
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // Tests have no internet, so this is as far as it gets.
+    expect(find.text('Can’t reach the site. Check your connection.'), findsOneWidget);
+  });
+}

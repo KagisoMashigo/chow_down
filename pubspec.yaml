@@ -1,99 +1,60 @@
 name: chow_down
-description: A practical Flutter application.
-
-# The following line prevents the package from being accidentally published to
-# pub.dev using `pub publish`. This is preferred for private packages.
-publish_to: "none" # Remove this line if you wish to publish to pub.dev
-
-# The following defines the version and build number for your application.
-# A version number is three numbers separated by dots, like 1.2.43
-# followed by an optional build number separated by a +.
-# Both the version and the builder number may be overridden in flutter
-# build by specifying --build-name and --build-number, respectively.
-# In Android, build-name is used as versionName while build-number used as versionCode.
-# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
-# In iOS, build-name is used as CFBundleShortVersionString while build-number used as CFBundleVersion.
-# Read more about iOS versioning at
-# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-version: 1.1.0+7
+description: "Every recipe you love, in one place, ready to cook."
+publish_to: 'none'
+version: 2.0.0+9
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
+  sdk: ^3.14.0
 
 dependencies:
+  cloud_firestore: ^7.3.0
+  cupertino_icons: ^2.0.0
+  file_selector: ^1.1.0
+  firebase_auth: ^7.2.0
+  firebase_core: ^5.3.0
   flutter:
     sdk: flutter
-  # App dependencies
-  auto_size_text: ^3.0.0
-  another_flushbar: ^1.12.30
-  ansi_styles: ^0.3.2+1
-  bloc: ^8.0.2
-  cached_network_image: ^3.3.0
-  cloud_firestore: ^5.0.2
-  cupertino_icons: ^1.0.2
-  dio: ^5.3.3
-  equatable: ^2.0.3
-  firebase_auth: ^5.1.1
-  firebase_analytics: ^11.1.0
-  firebase_core: ^3.1.1
-  firebase_crashlytics: ^4.0.2
-  flutter_bloc: ^8.0.1
-  flutter_dotenv: ^5.0.2
-  flutter_phoenix: ^1.1.1
-  flutter_spinkit: ^5.1.0
-  google_fonts: ^6.1.0
-  google_sign_in: ^6.1.5
-  json_annotation: ^4.8.1
-  json_serializable: ^6.3.1
-  path_provider: ^2.0.11
-  provider: ^6.0.0
-  rxdart: ^0.27.7
-  url_launcher: ^6.1.5
+  flutter_local_notifications: ^23.1.0
+  google_sign_in: ^7.2.0
+  html: ^0.15.8
+  http: ^1.7.0
+  image_picker: ^1.2.4
+  material_ui: ^1.1.0
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  provider: ^6.1.6
+  share_plus: ^13.3.1
+  timezone: ^0.11.2
+  url_launcher: ^6.3.3
+  uuid: ^4.7.0
+  wakelock_plus: ^1.8.2
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  build_runner: ^2.4.0
-  flutter_launcher_icons: ^0.13.1
-  freezed: ^2.4.5
-  freezed_annotation: ^2.4.1
-  flutter_native_splash: ^2.0.0
-  import_sorter: ^4.6.0
+  flutter_lints: ^6.0.0
+  fake_cloud_firestore: ^4.5.0
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
 
-flutter_native_splash:
-  color: "#000000"
-  image: assets/images/logo.png
-
-flutter_icons:
-  android: "launcher_icon"
-  ios: true
-  image_path: "assets/images/logo.png"
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
-
-# The following section is specific to Flutter.
 flutter:
   uses-material-design: true
-
+  config:
+    enable-swift-package-manager: true
   assets:
-    - .env
-    - assets/images/
-
+    - assets/fonts/OFL-Outfit.txt
+    - assets/fonts/OFL-Lato.txt
   fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit.ttf
     - family: Lato
       fonts:
-        - asset: fonts/Lato-Regular.ttf
-        - asset: fonts/Lato-Bold.ttf
-          # style: italic
-    # - family: RobotoMono
-    #   fonts:
-    #     - asset: fonts/RobotoMono-Regular.ttf
-    #     - asset: fonts/RobotoMono-Bold.ttf
-    #       weight: 700
-
-# run in pre-commit
-import_sorter:
-  emojis: true
-  comments: true
-  ignored_files: []
-# sorter remove ignore implementation_imports
+        - asset: assets/fonts/Lato-Regular.ttf
+        - asset: assets/fonts/Lato-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Lato-Italic.ttf
+          style: italic

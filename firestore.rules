@@ -1,0 +1,12 @@
+// Each person can reach their own recipes and nobody else's. A copy of what is live in the
+// Firebase project chow-down-d9b94.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/saved_recipes/{document=**} {
+      allow read, write: if request.auth.uid == uid;
+    }
+    match /users/{uid}/edited_recipes/{document=**} {
+      allow read, write: if request.auth.uid == uid;
+    }
+  }
+}
